@@ -1,0 +1,6 @@
+{
+  "name": "サッカー得点管理",
+  "description": "iOS・Androidのどちらのブラウザでも同じように使えるサッカー試合の得点・失点・タイマー管理アプリ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
