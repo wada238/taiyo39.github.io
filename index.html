@@ -140,6 +140,22 @@
     .card.is-collapsed .collapsible-toggle {
       margin-bottom: 0;
     }
+    .card.sub-panel-card {
+      background: #fafafa;
+      border: 1px solid #eceef3;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 14px;
+      margin-bottom: 0;
+      box-shadow: none;
+    }
+    .card.sub-panel-card .collapsible-toggle {
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+    .card.sub-panel-card.is-collapsed .collapsible-toggle {
+      margin-bottom: 0;
+    }
     .collapsible-arrow {
       display: inline-flex;
       align-items: center;
@@ -862,20 +878,20 @@
         <input type="number" id="minute" min="0" max="120" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="時間(分)">
 
         <button class="btn" type="button" id="addBtn">追加</button>
-      </div>
-    </div>
 
-    <div class="card" id="eventListCard">
-      <button class="collapsible-toggle" type="button" id="eventListToggle" aria-expanded="true" aria-controls="eventListBody" onclick="toggleSection('eventList')">
-        <span>記録一覧</span>
-        <span class="collapsible-arrow" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-        </span>
-      </button>
-      <div class="collapsible-body" id="eventListBody">
-        <div id="eventList"></div>
-        <button class="btn btn-secondary" type="button" onclick="clearScoreInfo()">スコア情報をクリア</button>
-        <button class="btn btn-danger-outline" type="button" onclick="clearMatchAndScore()">試合・スコア情報をまとめてクリア</button>
+        <div class="card sub-panel-card" id="eventListCard">
+          <button class="collapsible-toggle" type="button" id="eventListToggle" aria-expanded="true" aria-controls="eventListBody" onclick="toggleSection('eventList')">
+            <span>記録一覧</span>
+            <span class="collapsible-arrow" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </span>
+          </button>
+          <div class="collapsible-body" id="eventListBody">
+            <div id="eventList"></div>
+            <button class="btn btn-secondary" type="button" onclick="clearScoreInfo()">スコア情報をクリア</button>
+            <button class="btn btn-danger-outline" type="button" onclick="clearMatchAndScore()">試合・スコア情報をまとめてクリア</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1222,7 +1238,10 @@
         const savedTeamPlayers = JSON.parse(safeGetStorage('teamPlayers') || 'null');
         const savedLegacyPlayers = JSON.parse(safeGetStorage('players') || 'null');
         const savedCollapsed = JSON.parse(safeGetStorage('collapsedSections') || 'null');
-        if (Array.isArray(savedEvents)) events = savedEvents;
+        if (Array.isArray(savedEvents)) {
+          events = savedEvents;
+          sortEventsChronologically();
+        }
 
         if (savedTeamPlayers && typeof savedTeamPlayers === 'object' && !Array.isArray(savedTeamPlayers)) {
           teamPlayers = normalizeTeamPlayersMap(savedTeamPlayers);
@@ -1609,6 +1628,36 @@
       save();
     }
 
+    function isFirstHalf(half) {
+      return half === '前' || half === '前半';
+    }
+
+    function formatHalfLabel(half) {
+      return isFirstHalf(half) ? '前半' : '後半';
+    }
+
+    function getHalfSortOrder(half) {
+      return isFirstHalf(half) ? 0 : 1;
+    }
+
+    function compareEventsByMatchTime(a, b) {
+      const halfDiff = getHalfSortOrder(a && a.half) - getHalfSortOrder(b && b.half);
+      if (halfDiff !== 0) return halfDiff;
+      const minA = Number.isFinite(Number(a && a.minute)) ? Number(a.minute) : 0;
+      const minB = Number.isFinite(Number(b && b.minute)) ? Number(b.minute) : 0;
+      return minA - minB;
+    }
+
+    function sortEventsChronologically() {
+      events = events
+        .map((event, index) => ({ event, index }))
+        .sort((a, b) => {
+          const diff = compareEventsByMatchTime(a.event, b.event);
+          return diff !== 0 ? diff : a.index - b.index;
+        })
+        .map(entry => entry.event);
+    }
+
     function refresh() {
       eventList.innerHTML = '';
       if (events.length === 0) {
@@ -1618,14 +1667,15 @@
           const label = e.type === 'goal'
             ? `⚽ ${escapeHtml(e.player)}`
             : '🥅 失点';
-          eventList.innerHTML += `<div class="event-item"><span>${label} ${escapeHtml(e.half)}${escapeHtml(e.minute)}分</span><button class="small-btn" type="button" onclick="delEvent(${i})">削除</button></div>`;
+          const halfLabel = formatHalfLabel(e.half);
+          eventList.innerHTML += `<div class="event-item"><span>${label} ${escapeHtml(halfLabel)}${escapeHtml(e.minute)}分</span><button class="small-btn" type="button" onclick="delEvent(${i})">削除</button></div>`;
         });
       }
 
       const mg = events.filter(e => e.type === 'goal').length;
       const og = events.filter(e => e.type === 'lost').length;
-      const fg = events.filter(e => e.type === 'goal' && e.half === '前').length;
-      const fl = events.filter(e => e.type === 'lost' && e.half === '前').length;
+      const fg = events.filter(e => e.type === 'goal' && isFirstHalf(e.half)).length;
+      const fl = events.filter(e => e.type === 'lost' && isFirstHalf(e.half)).length;
 
       const tournamentName = tournament.value.trim();
       const formattedDate = formatMatchDate(matchDate.value);
@@ -1670,10 +1720,10 @@
       } else {
         scoreEventSummary.style.display = 'grid';
         scoreGoalEvents.innerHTML = goalEvents
-          .map(e => `<div class="score-event-chip">⚽ ${escapeHtml(e.player)} ${escapeHtml(e.half)}${escapeHtml(e.minute)}分</div>`)
+          .map(e => `<div class="score-event-chip">⚽ ${escapeHtml(e.player)} ${escapeHtml(formatHalfLabel(e.half))}${escapeHtml(e.minute)}分</div>`)
           .join('');
         scoreLostEvents.innerHTML = lostEvents
-          .map(e => `<div class="score-event-chip">🥅 失点 ${escapeHtml(e.half)}${escapeHtml(e.minute)}分</div>`)
+          .map(e => `<div class="score-event-chip">🥅 失点 ${escapeHtml(formatHalfLabel(e.half))}${escapeHtml(e.minute)}分</div>`)
           .join('');
       }
 
@@ -1696,6 +1746,7 @@
         half: halfVal,
         minute: min
       });
+      sortEventsChronologically();
 
       minuteInput.value = '';
       save();
@@ -1766,8 +1817,8 @@
     function generateText() {
       const mg = events.filter(e => e.type === 'goal').length;
       const og = events.filter(e => e.type === 'lost').length;
-      const fg = events.filter(e => e.type === 'goal' && e.half === '前').length;
-      const fl = events.filter(e => e.type === 'lost' && e.half === '前').length;
+      const fg = events.filter(e => e.type === 'goal' && isFirstHalf(e.half)).length;
+      const fl = events.filter(e => e.type === 'lost' && isFirstHalf(e.half)).length;
 
       const tournamentName = tournament.value.trim();
       const myName = myTeam.value.trim() || '自チーム';
@@ -1789,7 +1840,8 @@
       lines.push(`${mg} - ${og}（ ${fg} - ${fl} ）`);
 
       events.forEach(e => {
-        lines.push(e.type === 'goal' ? `${e.player} ${e.half}${e.minute}分` : `失点 ${e.half}${e.minute}分`);
+        const halfLabel = formatHalfLabel(e.half);
+        lines.push(e.type === 'goal' ? `${e.player} ${halfLabel}${e.minute}分` : `失点 ${halfLabel}${e.minute}分`);
       });
 
       shareText.value = lines.filter(line => line.trim() !== '').join('\n');
@@ -2106,8 +2158,8 @@
       const fontStack = '-apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif';
       const mg = events.filter(e => e.type === 'goal').length;
       const og = events.filter(e => e.type === 'lost').length;
-      const fg = events.filter(e => e.type === 'goal' && e.half === '前').length;
-      const fl = events.filter(e => e.type === 'lost' && e.half === '前').length;
+      const fg = events.filter(e => e.type === 'goal' && isFirstHalf(e.half)).length;
+      const fl = events.filter(e => e.type === 'lost' && isFirstHalf(e.half)).length;
       const tournamentName = tournament.value.trim();
       const formattedDate = formatMatchDate(matchDate.value);
       const venueName = venue.value.trim();
@@ -2155,10 +2207,10 @@
       mCtx.font = `600 18px ${fontStack}`;
       const eventLineH = 25;
       const goalWrapped = goalEvents.map(e =>
-        wrapCanvasLines(mCtx, `⚽ ${e.player} ${e.half}${e.minute}分`, eventColW)
+        wrapCanvasLines(mCtx, `⚽ ${e.player} ${formatHalfLabel(e.half)}${e.minute}分`, eventColW)
       );
       const lostWrapped = lostEvents.map(e =>
-        wrapCanvasLines(mCtx, `🥅 失点 ${e.half}${e.minute}分`, eventColW)
+        wrapCanvasLines(mCtx, `🥅 失点 ${formatHalfLabel(e.half)}${e.minute}分`, eventColW)
       );
 
       const goalTotalH = goalWrapped.reduce((sum, lines) => sum + lines.length * eventLineH + 5, 0);
