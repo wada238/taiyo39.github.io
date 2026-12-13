@@ -2229,24 +2229,134 @@
       const ctx = canvas.getContext('2d');
       ctx.scale(scale, scale);
 
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#184729';
       ctx.fillRect(0, 0, logicalWidth, logicalHeight);
 
+      ctx.save();
       drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 18);
-      ctx.fillStyle = '#fff4e8';
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = '#ffd8b3';
+      ctx.clip();
+
+      const stripeCount = 10;
+      const stripeW = cardW / stripeCount;
+      for (let i = 0; i < stripeCount; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#23693b' : '#2a7844';
+        ctx.fillRect(cardX + i * stripeW, cardY, Math.ceil(stripeW) + 1, cardH);
+      }
+
+      const pitchGlow = ctx.createRadialGradient(
+        logicalWidth / 2,
+        logicalHeight / 2,
+        cardW * 0.1,
+        logicalWidth / 2,
+        logicalHeight / 2,
+        Math.max(cardW, cardH) * 0.72
+      );
+      pitchGlow.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
+      pitchGlow.addColorStop(1, 'rgba(8, 30, 16, 0.34)');
+      ctx.fillStyle = pitchGlow;
+      ctx.fillRect(cardX, cardY, cardW, cardH);
+
+      const pitchPad = 12;
+      const pitchX = cardX + pitchPad;
+      const pitchY = cardY + pitchPad;
+      const pitchW = cardW - pitchPad * 2;
+      const pitchH = cardH - pitchPad * 2;
+      const pitchMidX = pitchX + pitchW / 2;
+      const pitchMidY = pitchY + pitchH / 2;
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+      ctx.lineWidth = 2;
+
+      ctx.strokeRect(pitchX, pitchY, pitchW, pitchH);
+
+      ctx.beginPath();
+      ctx.moveTo(pitchMidX, pitchY);
+      ctx.lineTo(pitchMidX, pitchY + pitchH);
       ctx.stroke();
+
+      const centerCircleR = Math.min(54, Math.max(30, pitchH * 0.28));
+      ctx.beginPath();
+      ctx.arc(pitchMidX, pitchMidY, centerCircleR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(pitchMidX, pitchMidY, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      const penW = 68;
+      const penH = Math.min(pitchH * 0.64, 156);
+      const goalW = 24;
+      const goalH = Math.min(pitchH * 0.3, 74);
+      const penSpotOffset = 46;
+      const penArcR = 34;
+      const penArcAngle = Math.acos((penW - penSpotOffset) / penArcR);
+
+      ctx.strokeRect(pitchX, pitchMidY - penH / 2, penW, penH);
+      ctx.strokeRect(pitchX, pitchMidY - goalH / 2, goalW, goalH);
+      ctx.beginPath();
+      ctx.arc(pitchX + penSpotOffset, pitchMidY, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(pitchX + penSpotOffset, pitchMidY, penArcR, -penArcAngle, penArcAngle);
+      ctx.stroke();
+
+      ctx.strokeRect(pitchX + pitchW - penW, pitchMidY - penH / 2, penW, penH);
+      ctx.strokeRect(pitchX + pitchW - goalW, pitchMidY - goalH / 2, goalW, goalH);
+      ctx.beginPath();
+      ctx.arc(pitchX + pitchW - penSpotOffset, pitchMidY, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(pitchX + pitchW - penSpotOffset, pitchMidY, penArcR, Math.PI - penArcAngle, Math.PI + penArcAngle);
+      ctx.stroke();
+
+      const cornerR = 10;
+      ctx.beginPath();
+      ctx.arc(pitchX, pitchY, cornerR, 0, Math.PI / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(pitchX + pitchW, pitchY, cornerR, Math.PI / 2, Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(pitchX + pitchW, pitchY + pitchH, cornerR, Math.PI, Math.PI * 1.5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(pitchX, pitchY + pitchH, cornerR, Math.PI * 1.5, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(8, 28, 15, 0.22)';
+      ctx.fillRect(cardX, cardY, cardW, cardH);
+
+      ctx.restore();
+
+      drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 18);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.stroke();
+
+      const setTextShadow = (enabled) => {
+        if (enabled) {
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+          ctx.shadowBlur = 4;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 1;
+        } else {
+          ctx.shadowColor = 'transparent';
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+        }
+      };
 
       if (hasMeta) {
         let metaY = cardY + innerPadY;
         let hasRenderedMetaBlock = false;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
+        setTextShadow(true);
 
         if (tournamentLines.length > 0) {
-          ctx.fillStyle = '#c85a00';
+          ctx.fillStyle = '#ffe08a';
           ctx.font = `bold 21px ${fontStack}`;
           tournamentLines.forEach(line => {
             ctx.fillText(line, logicalWidth / 2, metaY);
@@ -2256,7 +2366,7 @@
         }
         if (formattedDate) {
           if (hasRenderedMetaBlock) metaY += 4;
-          ctx.fillStyle = '#666666';
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
           ctx.font = `600 19px ${fontStack}`;
           ctx.fillText(formattedDate, logicalWidth / 2, metaY);
           metaY += dateLineH;
@@ -2264,7 +2374,7 @@
         }
         if (venueLines.length > 0) {
           if (hasRenderedMetaBlock) metaY += 4;
-          ctx.fillStyle = '#666666';
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
           ctx.font = `600 18px ${fontStack}`;
           venueLines.forEach(line => {
             ctx.fillText(line, logicalWidth / 2, metaY);
@@ -2272,11 +2382,12 @@
           });
         }
 
+        setTextShadow(false);
         const metaDividerY = cardY + innerPadY + metaTextH + 10;
         ctx.save();
         ctx.beginPath();
         ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = 'rgba(255, 122, 0, 0.35)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
         ctx.lineWidth = 1.5;
         ctx.moveTo(cardX + innerPadX, metaDividerY);
         ctx.lineTo(cardX + cardW - innerPadX, metaDividerY);
@@ -2287,7 +2398,8 @@
       const rowTop = cardY + innerPadY + metaSectionH;
       const rowMidY = rowTop + teamRowH / 2;
 
-      ctx.fillStyle = '#222222';
+      setTextShadow(true);
+      ctx.fillStyle = '#ffffff';
       ctx.font = `bold 24px ${fontStack}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -2304,33 +2416,35 @@
         ctx.fillText(line, rightCenterX, oppStartY + idx * teamLineH);
       });
 
-      ctx.fillStyle = '#ff7a00';
+      ctx.fillStyle = '#ffe08a';
       ctx.font = `bold 52px ${fontStack}`;
       ctx.fillText(`${mg} - ${og}`, logicalWidth / 2, rowMidY);
 
       const halfY = rowTop + teamRowH + halfScoreGap + halfScoreH / 2;
-      ctx.fillStyle = '#222222';
+      ctx.fillStyle = '#e8f5ec';
       ctx.font = `bold 20px ${fontStack}`;
       ctx.fillText(`前半 ${fg} - ${fl}`, logicalWidth / 2, halfY);
 
       if (events.length > 0) {
+        setTextShadow(false);
         const dividerY = rowTop + teamRowH + halfScoreGap + halfScoreH + 12;
         ctx.save();
         ctx.beginPath();
         ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = 'rgba(255, 122, 0, 0.35)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
         ctx.lineWidth = 1.5;
         ctx.moveTo(cardX + innerPadX, dividerY);
         ctx.lineTo(cardX + cardW - innerPadX, dividerY);
         ctx.stroke();
         ctx.restore();
 
+        setTextShadow(true);
         ctx.font = `600 18px ${fontStack}`;
         ctx.textBaseline = 'top';
 
         let goalY = dividerY + 14;
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#333333';
+        ctx.fillStyle = '#ffffff';
         goalWrapped.forEach(lines => {
           lines.forEach(line => {
             ctx.fillText(line, cardX + innerPadX, goalY);
@@ -2341,7 +2455,7 @@
 
         let lostY = dividerY + 14;
         ctx.textAlign = 'right';
-        ctx.fillStyle = '#b02a37';
+        ctx.fillStyle = '#ffd2d7';
         lostWrapped.forEach(lines => {
           lines.forEach(line => {
             ctx.fillText(line, cardX + cardW - innerPadX, lostY);
@@ -2351,6 +2465,7 @@
         });
       }
 
+      setTextShadow(false);
       return canvas.toDataURL('image/png');
     }
 
