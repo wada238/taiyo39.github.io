@@ -2383,16 +2383,6 @@
         }
 
         setTextShadow(false);
-        const metaDividerY = cardY + innerPadY + metaTextH + 10;
-        ctx.save();
-        ctx.beginPath();
-        ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.lineWidth = 1.5;
-        ctx.moveTo(cardX + innerPadX, metaDividerY);
-        ctx.lineTo(cardX + cardW - innerPadX, metaDividerY);
-        ctx.stroke();
-        ctx.restore();
       }
 
       const rowTop = cardY + innerPadY + metaSectionH;
@@ -2426,23 +2416,13 @@
       ctx.fillText(`前半 ${fg} - ${fl}`, logicalWidth / 2, halfY);
 
       if (events.length > 0) {
-        setTextShadow(false);
-        const dividerY = rowTop + teamRowH + halfScoreGap + halfScoreH + 12;
-        ctx.save();
-        ctx.beginPath();
-        ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.lineWidth = 1.5;
-        ctx.moveTo(cardX + innerPadX, dividerY);
-        ctx.lineTo(cardX + cardW - innerPadX, dividerY);
-        ctx.stroke();
-        ctx.restore();
+        const eventsStartY = rowTop + teamRowH + halfScoreGap + halfScoreH + 26;
 
         setTextShadow(true);
         ctx.font = `600 18px ${fontStack}`;
         ctx.textBaseline = 'top';
 
-        let goalY = dividerY + 14;
+        let goalY = eventsStartY;
         ctx.textAlign = 'left';
         ctx.fillStyle = '#ffffff';
         goalWrapped.forEach(lines => {
@@ -2453,7 +2433,7 @@
           goalY += 5;
         });
 
-        let lostY = dividerY + 14;
+        let lostY = eventsStartY;
         ctx.textAlign = 'right';
         ctx.fillStyle = '#ffd2d7';
         lostWrapped.forEach(lines => {
